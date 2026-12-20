@@ -30,6 +30,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 </style>
 <script src="pics.js"></script>
 <script src="snds.js"></script>
+<script src="says.js"></script>
 <script src="cover.js"></script>
 </head>
 <body>
@@ -1214,10 +1215,19 @@ async function renderPLSheet(){
 
 /* ---- necesito ---- */
 const SAY=[[24503,'Necesito un descanso'],[7171,'Necesito ayuda'],[31760,'No quiero'],[28429,'He terminado'],[2276,'Quiero beber agua'],[35559,'Tengo hambre'],[6929,'Necesito ir al baño'],[4550,'Quiero un abrazo'],[7157,'Hay mucho ruido'],[35537,'Estoy cansado'],[10261,'Tengo miedo'],[2367,'Me duele']];
+const sayBuf={};
+function playSay(t){
+  try{const c=AC();if(!c||!window.SAYAUD||!SAYAUD[t])return false;
+    if(!window.__unl&&window.SILENCE){window.__unl=1;try{const u=new Audio(SILENCE);u.play().catch(()=>{})}catch(e){}}
+    const go=b=>{try{if(sayCur){try{sayCur.stop()}catch(e){}}const s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start();sayCur=s}catch(e){}};
+    if(sayBuf[t])go(sayBuf[t]);else c.decodeAudioData(b64buf(SAYAUD[t]),b=>{sayBuf[t]=b;go(b)},()=>speak(t));
+    return true}catch(e){return false}}
+let sayCur=null;
+function sayIt(t){if(!playSay(t))speak(t)}
 function saySay(q){
   const p=panel();p.append(img(q[0],'big',q[1]));
   const t=mk('h2','what up',q[1]);t.id='p-what';t.style.fontSize='2rem';p.append(t);
-  const r=mk('div','row');r.append(btn('🔊 Decirlo otra vez','',()=>speak(q[1])),btn('Cerrar','alt',()=>{try{speechSynthesis.cancel()}catch(e){}closeOv()}));p.append(r);showOv();speak(q[1]);
+  const r=mk('div','row');r.append(btn('🔊 Decirlo otra vez','',()=>sayIt(q[1])),btn('Cerrar','alt',()=>{try{speechSynthesis.cancel()}catch(e){}try{sayCur&&sayCur.stop()}catch(e){}closeOv()}));p.append(r);showOv();sayIt(q[1]);
 }
 function renderSay(){
   const v=$('say-view');v.textContent='';
