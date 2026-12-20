@@ -1164,11 +1164,15 @@ function buildWaitVisual(box){
     wVis=f=>{const e=1-f;if(f>=.999){full.style.display='';red.style.display='none';return}if(f<=0){full.style.display='none';red.style.display='none';return}full.style.display='none';red.style.display='';const a=e*2*Math.PI,x=100+88*Math.sin(a),y=100-88*Math.cos(a);red.setAttribute('d','M100 100L'+x.toFixed(2)+' '+y.toFixed(2)+'A88 88 0 '+(f>.5?1:0)+' 1 100 12Z')};
   }else{
     const [an,ai,gn,gi]=WANIM[c.an];
-    const tr=mk('div','');tr.style.cssText='position:relative;height:150px;max-width:620px;margin:10px auto;border-bottom:6px dashed var(--line)';
-    const g=img(gi,'',gn);g.style.cssText='position:absolute;right:0;bottom:6px;width:110px;height:110px;object-fit:contain';
-    const a=img(ai,'',an);a.style.cssText='position:absolute;left:0;bottom:6px;width:110px;height:110px;object-fit:contain';
-    tr.append(g,a);box.append(tr);
-    wVis=f=>{const p=1-f;a.style.left='calc('+(p*100).toFixed(2)+'% - '+(p*230).toFixed(1)+'px)'};
+    const tr=mk('div','');tr.style.cssText='position:relative;height:190px;max-width:620px;margin:10px auto';
+    const pc=mk('div','');pc.style.cssText='position:absolute;left:55px;right:55px;bottom:18px;height:22px;border-radius:11px;background:#eadfc8;border:2px solid #cdbf9f';
+    const fl=mk('div','');fl.style.cssText='position:absolute;left:0;top:0;bottom:0;border-radius:9px;background:#7fb069';pc.append(fl);
+    const N=10,st=[];
+    for(let k=0;k<=N;k++){const d=mk('div','');d.style.cssText='position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff;border:2px solid #cdbf9f;left:calc('+(k/N)+' * (100% - 120px))';pc.append(d);st.push(d)}
+    const g=img(gi,'',gn);g.style.cssText='position:absolute;right:0;bottom:30px;width:120px;height:120px;object-fit:contain';
+    const a=img(ai,'',an);a.style.cssText='position:absolute;left:0;bottom:30px;width:120px;height:120px;object-fit:contain';
+    tr.append(pc,g,a);box.append(tr);
+    wVis=f=>{const p=1-f,bob=(wT&&wT.run)?Math.abs(Math.sin(Date.now()/230))*5:0;a.style.left='calc('+(p*100).toFixed(2)+'% - '+(p*240).toFixed(1)+'px)';a.style.transform='translateY('+(-bob).toFixed(1)+'px)';fl.style.width='calc('+p.toFixed(4)+' * (100% - 120px) + 11px)';st.forEach((d,k)=>{const on=k/N<=p+1e-6;d.style.background=on?'#4f8f3e':'#fff';d.style.borderColor=on?'#4f8f3e':'#cdbf9f'})};
   }
 }
 function updWait(){
