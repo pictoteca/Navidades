@@ -1428,7 +1428,35 @@ let phrSel=-1;
 function bankId(lb){for(const [,l] of BANK){const f=l.find(q=>q[1]===lb);if(f)return f[0]}return null}
 function phrText(a){return a.map(q=>q[1]).join(' ')}
 function speak(t){try{const u=new SpeechSynthesisUtterance(t.toLowerCase());u.lang='es-ES';u.rate=.85;const vs=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang));if(vs.length)u.voice=vs.find(v=>/es-ES/i.test(v.lang))||vs[0];speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+/* ---- voz grabada para frases ---- */
+const wordBuf={};let phrTok=0,wordsLoading=false,phrSrc=[];
+function loadWords(cb){if(window.WORDAUD){cb&&cb();return}
+  if(wordsLoading){setTimeout(()=>loadWords(cb),300);return}
+  wordsLoading=true;const s=document.createElement('script');s.src='words.js';
+  s.onload=()=>{wordsLoading=false;cb&&cb()};s.onerror=()=>{wordsLoading=false};document.head.append(s)}
+function decWord(c,k){return new Promise(ok=>{if(wordBuf[k]){ok(wordBuf[k]);return}
+  try{c.decodeAudioData(b64buf(WORDAUD[k]),b=>{wordBuf[k]=b;ok(b)},()=>ok(null))}catch(e){ok(null)}})}
+function sayPhr(a){
+  const txt=phrText(a);if(!txt)return;
+  const ks=a.map(q=>String(q[1]).trim().toLowerCase()).filter(Boolean);
+  const fb=()=>speak(txt);
+  try{const c=AC();if(!c){fb();return}
+    if(!window.__unl&&window.SILENCE){window.__unl=1;try{const u=new Audio(SILENCE);u.play().catch(()=>{})}catch(e){}}
+    try{c.resume&&c.resume()}catch(e){}
+    const tok=++phrTok;
+    loadWords(async()=>{
+      if(!window.WORDAUD||ks.some(k=>!WORDAUD[k])){fb();return}
+      const bs=await Promise.all(ks.map(k=>decWord(c,k)));
+      if(bs.some(b=>!b)){fb();return}
+      if(tok!==phrTok)return;
+      if(sayCur){try{sayCur.stop()}catch(e){}}
+      phrSrc.forEach(s=>{try{s.stop()}catch(e){}});phrSrc=[];
+      let at=c.currentTime+.05;
+      bs.forEach(b=>{const s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(at);phrSrc.push(s);at+=b.duration+.14});
+    });
+  }catch(e){fb()}}
 function renderPhr(){
+  loadWords();
   const v=$('phr-view');v.textContent='';const a=S.phr;
   v.append(mk('h2','',' Hacer frases'));v.firstChild.style.cssText='font-size:1.3rem;margin:6px 0 2px';
   v.append(mk('p','r-info','Toca los pictogramas para construir una frase. Después puedes escucharla, guardarla o imprimirla.'));
@@ -1451,7 +1479,7 @@ function renderPhr(){
     v.append(ct);
   }
   const bar=mk('div','row');bar.style.cssText='margin:12px 0;flex-wrap:wrap;gap:8px';
-  bar.append(btn('🔊 Escuchar la frase','',()=>speak(phrText(a))),
+  bar.append(btn('🔊 Escuchar la frase','',()=>sayPhr(a)),
     btn('+ Añadir pictograma','alt',()=>pickPicto('Hacer frases','¿Qué palabra añadimos?',(id,tx)=>{a.push([id,tx]);save();closeOv();renderPhr()},closeOv)),
     btn('Quitar el último','alt',()=>{a.pop();phrSel=-1;save();renderPhr()}),
     btn('Borrar todo','alt',()=>{S.phr=[];phrSel=-1;save();renderPhr()}));
@@ -1477,7 +1505,7 @@ function renderPhr(){
       const row=mk('div','phs');row.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px;border:2px solid var(--line);border-radius:16px;margin-bottom:8px;background:var(--card)';
       const im=mk('div','');im.style.cssText='display:flex;gap:6px;flex-wrap:wrap;flex:1 1 200px';
       f.forEach(q=>{const w=mk('div','');w.style.cssText='width:64px;text-align:center;font-size:.6rem;font-weight:700;text-transform:uppercase;line-height:1.1';const i2=img(q[0],'',q[1]);i2.style.width='100%';w.append(i2,q[1]);im.append(w)});
-      row.append(im,btn('🔊','alt',()=>speak(phrText(f))),btn('Editar','alt',()=>{S.phr=f.map(q=>q.slice());S.phs.splice(n,1);phrSel=-1;save();renderPhr();window.scrollTo(0,0)}),btn('Quitar','alt',()=>{S.phs.splice(n,1);save();renderPhr()}));
+      row.append(im,btn('🔊','alt',()=>sayPhr(f)),btn('Editar','alt',()=>{S.phr=f.map(q=>q.slice());S.phs.splice(n,1);phrSel=-1;save();renderPhr();window.scrollTo(0,0)}),btn('Quitar','alt',()=>{S.phs.splice(n,1);save();renderPhr()}));
       v.append(row);
     });
     const all=mk('button','ghost','⬇ Guardar todas mis frases como imagen');all.onclick=()=>showSheets('Mis frases',()=>renderPhrSheets(S.phs),'Mis frases',SAVE_NOTE);v.append(all);
